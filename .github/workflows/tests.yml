@@ -47,7 +47,17 @@ jobs:
             test "$(macside --version)" = "macside $version"
             test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$version"
             codesign --verify --deep --strict "$app"
-            spctl --assess --type execute "$app"
+            if grep -Fqx '    MacSide is ad-hoc signed and has not been notarized by Apple.' "$repo/Casks/macside.rb"; then
+              for path in "$app" "$app/Contents/MacOS/"{macside,macside-daemon,macside-gui}; do
+                codesign --verify --strict --all-architectures "$path"
+                for arch in arm64 x86_64; do
+                  codesign -dv --arch "$arch" --verbose=4 "$path" 2>&1 | grep -Fx 'Signature=adhoc'
+                done
+              done
+            else
+              spctl --assess --type execute "$app"
+            fi
+            test "$("$app/Contents/MacOS/macside-daemon" --install-channel)" = '"homebrew"'
             macside --help >/dev/null
             macside invalid-command && exit 1 || test "$?" = 2
             macside daemon start --demo

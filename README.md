@@ -8,6 +8,10 @@ MacSide manages windows and workspaces from the menu bar and keyboard. It includ
 
 [MacSide downloads and release notes](https://github.com/quoctoanphamtoan1108/homebrew-tap/releases?q=macside-v). A package becomes installable once its Cask appears on the main branch. No GitHub login is needed for public downloads.
 
+### Before installing a development build
+
+Releases marked **ad-hoc** have no verified publisher identity or Apple notarization. macOS may block launch. Review the release and checksum before installing. Only open a build you trust. See [Apple’s guidance for opening apps safely](https://support.apple.com/102445). Keep Gatekeeper enabled.
+
 ### Install
 
 Save your work and quit any previously installed MacSide. If you installed manually, back up your configuration and move the old app out of Applications before switching to Homebrew. Check for an existing `macside` on PATH. Keep just one installation.
