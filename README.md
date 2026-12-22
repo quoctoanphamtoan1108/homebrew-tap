@@ -40,3 +40,13 @@ brew uninstall --cask quoctoanphamtoan1108/tap/macside
 User settings stay in `~/.config/macside`. Check Accessibility and shortcuts after upgrades. For manual installs, download MacSide.dmg and its matching MacSide.dmg.sha256 from the same release, run `shasum -a 256 -c MacSide.dmg.sha256` and replace the closed app in Applications. Do not mix manual updates with Homebrew.
 
 Report packaging problems through Issues. Omit private data, credentials and screenshots of sensitive windows.
+
+## Tap checks
+
+Pull requests and pushes to main run on disposable GitHub-hosted runners with read-only repository access. The lifecycle job requires regular, non-empty `LICENSE`, `README.md` and `Casks/macside.rb` files. A Tap awaiting its first real Cask fails this check. Do not use a placeholder checksum or release URL.
+
+Every generated Cask declares its signing mode in one JSON comment. The development declaration is `# macside-release: {"signing": "adhoc"}`. The production declaration is `# macside-release: {"signing": "developer-id"}`. The latter requires the repository variable `MACSIDE_TEAM_ID` to pin the expected public Apple Team ID. The job verifies the actual signatures of all executables for both architectures. Production additionally requires a signed DMG, stapled notarization ticket and Gatekeeper acceptance. A missing, unknown or duplicate declaration fails. A production release cannot transition back to ad-hoc in an update.
+
+The runner checks the PR base or the previous push commit. It reports an upgrade skip for first installs and equal versions. It rejects version rollbacks. Fresh installation still runs on an unchanged version. The tests check the Brew download digest, bundle and CLI versions, CLI link, installation channel, demo daemon status, shutdown, and byte-for-byte configuration preservation after upgrade and ordinary removal. Only the test app, tap and temporary directories are cleaned up. Results appear in the workflow summary.
+
+From the Tap root, run `shellcheck -x ci/*.sh` and `bash ci/test.sh` for portable checks with Bash, jq and shasum. The tests exercise fixture parsing, control flow and failure handling without installing a package. Run the full lifecycle only on a clean hosted macOS runner. It uses the runner's Homebrew, Python 3, Git, jq and Apple command-line tools. Desktop permissions and actual window control still need manual testing.
