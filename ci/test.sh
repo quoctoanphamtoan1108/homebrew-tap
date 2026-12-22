@@ -31,6 +31,29 @@ printf '# macside-release: {"signing":"other"}\n' > bad
 reject signing_mode bad
 cat "$cask" "$cask" > duplicate
 reject signing_mode duplicate
+printf '# macside-release: {"signing":"developer-id"}\n' > production
+[[ "$(signing_mode production)" = developer-id ]]
+
+# Check both slices and ensure a failure in one slice cannot fall back.
+cat > codesign <<'STUB'
+#!/bin/bash
+set -euo pipefail
+if [[ $1 = --verify ]]; then exit 0; fi
+if [[ $3 = arm64 && ${BAD_ARM:-} = 1 ]]; then echo Signature=adhoc; exit 0; fi
+echo TeamIdentifier=AB12345678
+echo 'Authority=Developer ID Application: Test'
+STUB
+chmod +x codesign
+(
+  export PATH="$sandbox:$PATH" MACSIDE_TEAM_ID=AB12345678
+  verify_signature fixture developer-id
+  reject bash -c "source \"\$1\"; verify_signature fixture adhoc" _ "$root/ci/verify.sh"
+  export BAD_ARM=1
+  reject bash -c "source \"\$1\"; verify_signature fixture developer-id" _ "$root/ci/verify.sh"
+  unset BAD_ARM
+  export MACSIDE_TEAM_ID=ZZ12345678
+  reject bash -c "source \"\$1\"; verify_signature fixture developer-id" _ "$root/ci/verify.sh"
+)
 [[ "$(upgrade_plan '' 2.0.0)" = 'first Cask' ]]
 [[ "$(upgrade_plan 2.0.0 2.0.0)" = 'unchanged version' ]]
 [[ "$(upgrade_plan 2.9.0 2.10.0)" = upgrade ]]
@@ -47,10 +70,11 @@ GITHUB_STEP_SUMMARY="$summary" bash "$root/ci/run.sh" >/dev/null 2>&1 || rc=$?
 [[ $rc = 1 ]]
 grep -q 'FAIL | required files' "$summary"
 rc=0
-bash -c 'source "$1/ci/run.sh"; trap finish EXIT; phase deliberate bash -c "exit 37"' _ "$root" \
+bash -c 'source "$1/ci/run.sh"; brew() { return 42; }; owns_tap=1; trap finish EXIT; phase deliberate bash -c "exit 37"' _ "$root" \
   > "$sandbox/failure" || rc=$?
 [[ $rc = 37 ]]
-grep -q 'result=FAIL' "$sandbox/failure"
+grep -q 'result=FAIL test="deliberate"' "$sandbox/failure"
+grep -q 'result=FAIL test="cleanup"' "$sandbox/failure"
 
 # Exercise control flow without invoking brew or touching an installed package.
 (
