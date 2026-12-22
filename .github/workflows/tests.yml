@@ -1,0 +1,84 @@
+name: Tap checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify repository
+        run: |
+          test -s LICENSE
+          test -s README.md
+      - name: Validate and exercise the MacSide cask
+        if: hashFiles('Casks/macside.rb') != ''
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          tap=quoctoanphamtoan1108/tap
+          name="$tap/macside"
+          export MACSIDE_HOME="$(mktemp -d)"
+          mkdir "$RUNNER_TEMP/Apps"
+          export HOMEBREW_CASK_OPTS="--appdir=$RUNNER_TEMP/Apps"
+          brew tap "$tap" "file://$GITHUB_WORKSPACE"
+          repo="$(brew --repo "$tap")"
+          git -C "$repo" checkout --detach "$GITHUB_SHA"
+          brew trust --cask "$name"
+          brew style "$repo/Casks/macside.rb"
+          brew audit --strict --cask "$name"
+          brew fetch --cask "$name"
+          app="$RUNNER_TEMP/Apps/MacSide.app"
+          exercise() {
+            local version
+            version=$(sed -n 's/^  version "\(.*\)"/\1/p' "$repo/Casks/macside.rb")
+            test -n "$version"
+            test "$(macside --version)" = "macside $version"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$version"
+            codesign --verify --deep --strict "$app"
+            if grep -Fqx '    MacSide is ad-hoc signed and has not been notarized by Apple.' "$repo/Casks/macside.rb"; then
+              for path in "$app" "$app/Contents/MacOS/"{macside,macside-daemon,macside-gui}; do
+                codesign --verify --strict --all-architectures "$path"
+                for arch in arm64 x86_64; do
+                  codesign -dv --arch "$arch" --verbose=4 "$path" 2>&1 | grep -Fx 'Signature=adhoc'
+                done
+              done
+            else
+              spctl --assess --type execute "$app"
+            fi
+            test "$("$app/Contents/MacOS/macside-daemon" --install-channel)" = '"homebrew"'
+            macside --help >/dev/null
+            macside invalid-command && exit 1 || test "$?" = 2
+            macside daemon start --demo
+            macside config validate
+            macside daemon stop
+          }
+          if [[ -n "$BASE_SHA" ]] && git -C "$repo" cat-file -e "$BASE_SHA:Casks/macside.rb"; then
+            git -C "$repo" checkout --detach "$BASE_SHA"
+            brew install --cask "$name"
+            exercise
+            echo '# preserve my changes' >> "$MACSIDE_HOME/config.toml"
+            git -C "$repo" checkout --detach "$GITHUB_SHA"
+            brew upgrade --cask "$name"
+            exercise
+            grep -Fx '# preserve my changes' "$MACSIDE_HOME/config.toml"
+            brew uninstall --cask "$name"
+          fi
+          brew install --cask "$name"
+          exercise
+          cp "$MACSIDE_HOME/config.toml" "$RUNNER_TEMP/before.toml"
+          brew uninstall --cask "$name"
+          test ! -e "$app"
+          test ! -L "$(brew --prefix)/bin/macside"
+          cmp "$MACSIDE_HOME/config.toml" "$RUNNER_TEMP/before.toml"
