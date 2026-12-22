@@ -1,7 +1,7 @@
 # macside-release: {"signing": "adhoc"}
 cask "macside" do
-  version "0.3.5"
-  sha256 "c1b740a89ccd91d589f5e8f10ea79e17cd3a63204133187f570538065509225a"
+  version "0.3.6"
+  sha256 "eaf1402393ffbf84374988740f5fb91b4d07a08b2ceb4c8e2a4d1cef6fb417a1"
 
   url "https://github.com/quoctoanphamtoan1108/homebrew-tap/releases/download/macside-v#{version}/MacSide.dmg"
   name "MacSide"
