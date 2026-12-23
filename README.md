@@ -4,9 +4,28 @@ This repository distributes macOS packages and their versioned release assets.
 
 ## MacSide
 
+[MacSide](https://macside.sonoapp.org/) · [Hướng dẫn tiếng Việt](https://macside.sonoapp.org/guide/) · [English guide](https://macside.sonoapp.org/en/guide/)
+
 MacSide manages windows and workspaces from the menu bar and keyboard. It includes the `macside` command, background agent and Settings. The universal app runs on macOS 13 or later on Apple Silicon and Intel. Check [Homebrew platform support](https://docs.brew.sh/Support-Tiers) separately.
 
 [MacSide downloads and release notes](https://github.com/quoctoanphamtoan1108/homebrew-tap/releases?q=macside-v). A package becomes installable once its Cask appears on the main branch. No GitHub login is needed for public downloads.
+
+### Hướng dẫn nhanh · Quick start
+
+1. Mở **MacSide.dmg**, kéo MacSide vào **Applications** rồi mở ứng dụng. Nếu cài qua Homebrew, mở bản đã cài.
+2. Bật MacSide trong **Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Trợ năng** để cho phép sắp xếp cửa sổ.
+3. Mở hai cửa sổ trên cùng màn hình và thử **Control + Option + 2** để xếp thành hai cột.
+
+Open the app from **Applications**. Enable MacSide in **System Settings → Privacy & Security → Accessibility**, then try **Control + Option + 2** with two windows on one display.
+
+| Phím mặc định · Shortcut | Thao tác · Action |
+| --- | --- |
+| Option + Space | Đổi bố cục · Cycle layouts |
+| Option + 1–8 | Chuyển nhóm · Switch workspace |
+| Option + Shift + 1–8 | Chuyển cửa sổ và đi theo · Move and follow |
+| Control + Option + P | Tìm lệnh · Open the command palette |
+
+Mở **Settings → Hotkeys** để đổi phím tắt. Edit shortcuts in **Settings → Hotkeys**.
 
 ### Before installing a development build
 
