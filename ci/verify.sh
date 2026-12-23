@@ -78,10 +78,12 @@ verify_signature() {
 }
 
 verify_bundle() {
-  local version=$1 mode=$2 exe info
+  local version=$1 mode=$2 exe info arch
   codesign --verify --deep --strict "${app:?}"
   for exe in macside macside-daemon macside-gui; do
-    lipo "${bin:?}/$exe" -verify_arch arm64 x86_64
+    for arch in arm64 x86_64; do
+      lipo "${bin:?}/$exe" -verify_arch "$arch"
+    done
     verify_signature "$bin/$exe" "$mode"
   done
   if [[ "$mode" = developer-id ]]; then
